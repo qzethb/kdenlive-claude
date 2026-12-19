@@ -44,6 +44,7 @@ jobs:
             kdenlive:p
             ffmpeg:p
             mediainfo:p
+            breeze:p
 
       - name: Configurer
         run: |

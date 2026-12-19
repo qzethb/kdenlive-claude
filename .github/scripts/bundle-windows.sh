@@ -10,7 +10,7 @@ OUT=$ROOT/dist/kdenlive-claude
 rm -rf "$ROOT/dist" && mkdir -p "$OUT"
 
 # Fermeture des dépendances d'exécution
-pkgs=$( { for p in kdenlive ffmpeg mediainfo; do pactree -u -l "$P-$p"; done; } | sort -u )
+pkgs=$( { for p in kdenlive ffmpeg mediainfo breeze; do pactree -u -l "$P-$p"; done; } | sort -u )
 echo "Paquets embarqués :" $pkgs
 
 pacman -Qlq $pkgs \
