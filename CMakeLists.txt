@@ -124,6 +124,7 @@ find_package(Qt${QT_MAJOR_VERSION}
     Multimedia
     MultimediaWidgets
     NetworkAuth
+    Network
     SvgWidgets
     Xml
     # Test

@@ -5,6 +5,8 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
 #include "mainwindow.h"
+#include "claude/kdenlivemcptools.h"
+#include "claude/mcpserver.h"
 #include "assets/assetpanel.hpp"
 #include "audiomixer/mixermanager.hpp"
 #include "bin/clipcreator.hpp"
@@ -690,6 +692,23 @@ void MainWindow::init()
         }
     });
     connect(this, &MainWindow::removeBinDock, this, &MainWindow::slotRemoveBinDock);
+
+    // Claude integration: local MCP server so Claude Code can edit the project live
+    {
+        auto *mcp = new McpServer(this);
+        KdenliveMcpTools::registerAll(mcp);
+        bool portOk = false;
+        quint16 mcpPort = qEnvironmentVariable("KDENLIVE_MCP_PORT").toUShort(&portOk);
+        if (!portOk || mcpPort == 0) {
+            mcpPort = 41790;
+        }
+        if (mcp->listen(mcpPort)) {
+            qInfo() << "Claude MCP server listening on http://127.0.0.1:" << mcp->port() << "/mcp";
+            connect(mcp, &McpServer::toolCalled, this, [](const QString &name) { pCore->displayMessage(i18n("Claude: %1", name), InformationMessage, 3000); });
+        } else {
+            qWarning() << "Claude MCP server could not listen on port" << mcpPort;
+        }
+    }
     // m_messageLabel->setMessage(QStringLiteral("This is a beta version. Always backup your data"), MltError);
 
     QAction *const showMenuBarAction = actionCollection()->action(KStandardAction::name(KStandardAction::ShowMenubar));
