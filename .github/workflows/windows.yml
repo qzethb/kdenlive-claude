@@ -10,6 +10,9 @@ concurrency:
   group: windows-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -67,3 +70,18 @@ jobs:
           path: dist/kdenlive-claude-windows.zip
           compression-level: 0
           retention-days: 30
+
+      # Publie le zip en téléchargement public (sans compte GitHub)
+      - name: Publier une release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Kdenlive Claude - build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: dist/kdenlive-claude-windows.zip
+          body: |
+            Version portable Windows de Kdenlive pilotable par Claude.
+            Télécharger kdenlive-claude-windows.zip, extraire, lancer « Lancer Kdenlive.bat ».
+            Voir README.claude.md pour connecter Claude Code.
