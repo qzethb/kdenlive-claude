@@ -1,0 +1,69 @@
+# Compile Kdenlive (fork pilotable par Claude) pour Windows et publie un dossier portable.
+name: Windows build
+
+on:
+  push:
+    branches: ['main', 'claude/**']
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            zip
+            tar
+            pacman-contrib
+          # kdenlive:p installe toutes les dépendances d'exécution (Qt6, KF6, MLT...)
+          # qui servent aussi à compiler notre fork.
+          pacboy: >-
+            cc:p
+            cmake:p
+            ninja:p
+            extra-cmake-modules:p
+            qt6-tools:p
+            icoutils:p
+            kdenlive:p
+            ffmpeg:p
+            mediainfo:p
+
+      - name: Configurer
+        run: |
+          MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+          cmake -S . -B build -G Ninja -Wno-dev \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=$MINGW_PREFIX \
+            -DBUILD_TESTING=OFF \
+            -DBUILD_RUN_QMLLINT=OFF \
+            -DBUILD_QCH=OFF \
+            -DKDE_INSTALL_USE_QT_SYS_PATHS=OFF \
+            -DFETCH_OTIO=OFF \
+            -DUSE_DBUS=OFF
+
+      - name: Compiler
+        run: cmake --build build
+
+      - name: Assembler le dossier portable
+        run: bash .github/scripts/bundle-windows.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kdenlive-claude-windows
+          path: dist/kdenlive-claude-windows.zip
+          compression-level: 0
+          retention-days: 30
